@@ -15,6 +15,7 @@
   var ASSET_BASE = /\/archive\//.test(window.location.pathname) ? '../' : '';
   var VHS_CORRUPTION_KEY = 'axl_corruption';
   var VHS_CLEAN_KEY = 'axl_clean_session';
+  var VHS_INIT_KEY = 'axl_v4_init';
   var vhs = null;
 
   function pad(n) {
@@ -67,6 +68,18 @@
 
   function each(list, fn) {
     Array.prototype.forEach.call(list, fn);
+  }
+
+  function wrapTables() {
+    each(document.querySelectorAll('table'), function (table) {
+      var parent = table.parentNode;
+      if (!parent || !parent.insertBefore) return;
+      if (parent.classList && parent.classList.contains('table-scroll')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'table-scroll';
+      parent.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
   }
 
   function ready(fn) {
@@ -166,6 +179,10 @@
     if (vhs && vhs.isClean()) return;
     var home = document.querySelector('.page.home');
     if (!home) return;
+    if (vhs && vhs.level < 2) {
+      document.addEventListener('axl:level2', function () { initHomeGlitch(); }, { once: true });
+      return;
+    }
     if (safeSessionGet(HOME_CLOCK_KEY) === '1') return;
 
     setTimeout(function () {
@@ -236,11 +253,17 @@
       if (index < lines.length) setTimeout(ask, 25000);
     }
 
-    setTimeout(ask, 20000);
+    function startAsking() {
+      if (vhs && (vhs.isClean() || vhs.level < 2)) return;
+      setTimeout(ask, 20000);
+    }
+
+    if (vhs && vhs.level >= 2) startAsking();
+    else document.addEventListener('axl:level2', startAsking, { once: true });
   }
 
   function initTitleFlash() {
-    if (vhs && vhs.isClean()) return;
+    if (vhs && (vhs.isClean() || vhs.level < 2)) return;
     var finalTitle = document.title;
     setTimeout(function () {
       if (vhs && vhs.isClean()) return;
@@ -272,7 +295,9 @@
     var glitchRestores = [];
     var glitching = new Set();
     var gen = 0;
+    var stage2Started = false;
     var bottomDone = false;
+    var lastClick = 0;
     var audioUnlocked = false;
     var pendingAudio = [];
     var fades = {};
@@ -290,6 +315,7 @@
     ];
     var GARBLE = ['霊', '歪', '眚', '囗'];
     var AUDIO_DEFS = {
+      'bgm-bright': { file: 'bgm-bright.mp3', loop: true, volume: .22 },
       'tape-hiss': { file: 'tape-hiss.mp3', loop: true, volume: .06 },
       'drone-texture': { file: 'drone-texture.mp3', loop: true, volume: .10 },
       'drone-deep': { file: 'drone-deep.mp3', loop: true, volume: .12 },
@@ -308,6 +334,28 @@
       if (n >= 67) return 3;
       if (n >= 34) return 2;
       return 1;
+    }
+
+    function eyeInterval() {
+      return Math.max(900, Math.min(9000, 9000 - (self.corruption - 34) * 90));
+    }
+
+    function eyeCount() {
+      if (self.corruption < 67) return 1;
+      return Math.min(3, 1 + Math.floor((self.corruption - 67) / 12));
+    }
+
+    function eyeSize() {
+      return Math.min(180, 40 + (self.corruption - 34) * 2.2);
+    }
+
+    function shakeAmp() {
+      var c = Math.max(34, Math.min(100, self.corruption));
+      return 2 + ((c - 34) / 66) * 4;
+    }
+
+    function textRatio() {
+      return Math.min(.12, Math.max(.02, .02 + ((self.corruption - 34) / 10) * .015));
     }
 
     function schedule(fn, ms) {
@@ -449,15 +497,20 @@
 
     function applyAudioLevel() {
       if (!audioUnlocked || self.clean || self.ended) return;
-      if (self.level >= 2) playLoop('drone-texture', .10);
-      else stopLoop('drone-texture', 400);
-      if (self.level >= 3) {
-        playLoop('drone-deep', .12);
-        playLoop('heartbeat-slow', .15);
-      } else {
+      if (self.level < 2) {
+        playLoop('bgm-bright', .22);
+        stopLoop('tape-hiss', 400);
+        stopLoop('drone-texture', 400);
         stopLoop('drone-deep', 400);
         stopLoop('heartbeat-slow', 400);
+        return;
       }
+      stopLoop('bgm-bright', 600);
+      playLoop('tape-hiss', .06);
+      playLoop('drone-deep', .12);
+      stopLoop('drone-texture', 400);
+      if (self.level >= 3) playLoop('heartbeat-slow', .15);
+      else stopLoop('heartbeat-slow', 400);
     }
 
     function stopAllAudio(keepHiss) {
@@ -522,13 +575,15 @@
 
     function injectCreepyNotice() {
       if (self.clean) return;
-      var text = pick([
-        '4-401 住户反映楼道异味，物业已于 2019 年 4 月 4 日上门处理，结果：无需处理。',
-        '请居民于 04:04 前回到室内。本通知长期有效。',
-        '本平台今日访问 1 次。',
-        '如果您看到这一行，说明您已经在本站停留超过 40 分钟。',
-        '门牌号写错的人，请不要敲门。'
-      ]);
+      var text = self.level < 2
+        ? '如果您看到这一行，说明您已经在本站停留超过 40 分钟。'
+        : pick([
+          '4-401 住户反映楼道异味，物业已于 2019 年 4 月 4 日上门处理，结果：无需处理。',
+          '请居民于 04:04 前回到室内。本通知长期有效。',
+          '本平台今日访问 1 次。',
+          '如果您看到这一行，说明您已经在本站停留超过 40 分钟。',
+          '门牌号写错的人，请不要敲门。'
+        ]);
 
       var list = document.querySelector('.notice-list');
       if (list) {
@@ -620,7 +675,7 @@
 
     function doShake() {
       if (self.clean || self.ended) return;
-      var amp = self.level >= 3 ? 5 : 2;
+      var amp = shakeAmp();
       var y = (Math.random() < .5 ? -1 : 1) * amp;
       document.body.style.setProperty('--vhs-shake-y', y + 'px');
       document.body.classList.add('vhs-shake');
@@ -639,14 +694,14 @@
 
     function flashEyes() {
       if (self.level < 2 || self.clean || self.ended) return;
-      var count = self.level >= 3 ? 2 + Math.floor(Math.random() * 2) : 1;
+      var count = eyeCount();
+      var size = eyeSize();
       for (var i = 0; i < count; i++) {
         var img = document.createElement('img');
         img.className = 'vhs-eye';
         img.alt = '';
         img.src = ASSET_BASE + 'assets/eyes/eye-' + pad(1 + Math.floor(Math.random() * 12)) + '.png';
         var pos = randomEdgePos();
-        var size = self.level >= 3 ? 50 + Math.random() * 150 : 40 + Math.random() * 120;
         img.style.left = pos.x + '%';
         img.style.top = pos.y + '%';
         img.style.width = size + 'px';
@@ -709,7 +764,7 @@
         }
       });
       if (!all.length) return;
-      var target = Math.max(1, Math.round(all.length * (0.02 + Math.random() * 0.02)));
+      var target = Math.max(1, Math.round(all.length * textRatio()));
       var byNode = new Map();
       for (var k = 0; k < target && all.length; k++) {
         var item = all.splice(Math.floor(Math.random() * all.length), 1)[0];
@@ -768,11 +823,9 @@
       function tick() {
         if (myGen !== gen || self.clean || self.ended) return;
         flashEyes();
-        var delay = self.level >= 3 ? 1500 + Math.random() * 2500 : 4000 + Math.random() * 5000;
-        schedule(tick, delay);
+        schedule(tick, eyeInterval());
       }
-      var first = self.level >= 3 ? 1500 + Math.random() * 2500 : 4000 + Math.random() * 5000;
-      schedule(tick, first);
+      schedule(tick, eyeInterval());
     }
 
     function startTextLoop() {
@@ -830,16 +883,27 @@
       schedule(tick, 10000 + Math.random() * 8000);
     }
 
+    function activateStage2() {
+      if (self.level < 2) return;
+      if (!stage2Started) {
+        stage2Started = true;
+        if (!shell) buildShell();
+        document.body.classList.add('vhs-on');
+        document.body.classList.remove('vhs-stage-1');
+        document.dispatchEvent(new CustomEvent('axl:level2'));
+      }
+      document.body.classList.remove('vhs-level-1', 'vhs-level-2', 'vhs-level-3');
+      document.body.classList.add('vhs-level-' + self.level);
+    }
+
     function restartEffects() {
       clearEffects();
-      if (self.clean || self.ended) return;
+      if (self.clean || self.ended || self.level < 2) return;
       startTimecodeLoop();
       startShakeLoop();
-      if (self.level >= 2) {
-        startEyeLoop();
-        startTextLoop();
-        startImageFlashLoop();
-      }
+      startEyeLoop();
+      startTextLoop();
+      startImageFlashLoop();
       if (self.level >= 3) startImageSwapLoop();
       else restoreImages();
     }
@@ -851,8 +915,7 @@
       var newLevel = levelOf(self.corruption);
       if (newLevel !== self.level) {
         self.level = newLevel;
-        document.body.classList.remove('vhs-level-1', 'vhs-level-2', 'vhs-level-3');
-        document.body.classList.add('vhs-level-' + self.level);
+        activateStage2();
         restartEffects();
         applyAudioLevel();
       }
@@ -861,6 +924,16 @@
 
     function startCorruptionClock() {
       corruptionTimer = setInterval(function () { add(4); }, 10000);
+    }
+
+    function startClickCounter() {
+      document.addEventListener('click', function () {
+        if (self.clean || self.ended) return;
+        var now = Date.now();
+        if (now - lastClick < 300) return;
+        lastClick = now;
+        add(1);
+      }, true);
     }
 
     function startBottomWatch() {
@@ -876,21 +949,26 @@
 
     function buildEndingEyes(container) {
       if (!container) return;
-      var count = 39 + Math.floor(Math.random() * 41);
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var count = Math.max(24, Math.min(80, Math.ceil(vw * vh / 9000)));
+      var maxSize = Math.max(60, Math.min(300, vw * .6));
+      var minSize = Math.max(30, Math.min(60, vw * .12));
+      var centerSize = Math.min(300, vw * .7);
       var center = document.createElement('img');
       center.className = 'is-center';
       center.src = ASSET_BASE + 'assets/eyes/eye-' + pad(1 + Math.floor(Math.random() * 12)) + '.png';
       center.style.left = '50%';
       center.style.top = '50%';
-      center.style.width = '300px';
+      center.style.width = centerSize + 'px';
       center.style.setProperty('--rot', '0deg');
       container.appendChild(center);
-      for (var i = 0; i < count; i++) {
+      for (var i = 0; i < count - 1; i++) {
         var img = document.createElement('img');
         img.src = ASSET_BASE + 'assets/eyes/eye-' + pad(1 + Math.floor(Math.random() * 12)) + '.png';
         img.style.left = (Math.random() * 100) + '%';
         img.style.top = (Math.random() * 100) + '%';
-        img.style.width = (60 + Math.random() * 240) + 'px';
+        img.style.width = (minSize + Math.random() * (maxSize - minSize)) + 'px';
         img.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg');
         if (Math.random() < .3) img.classList.add('is-breath');
         container.appendChild(img);
@@ -992,9 +1070,13 @@
       if (shell) shell.style.display = 'none';
       var widget = document.querySelector('.axl-widget');
       if (widget && widget.parentNode) widget.parentNode.removeChild(widget);
+      safeSessionRemove(HOME_CLOCK_KEY);
+      safeSessionRemove(ONLINE_GLITCH_KEY);
+      onlineGlitch = false;
       footerClockOverride = null;
       updateClocks();
-      document.body.classList.remove('vhs-on', 'vhs-shake', 'vhs-level-1', 'vhs-level-2', 'vhs-level-3');
+      renderCounters();
+      document.body.classList.remove('vhs-on', 'vhs-stage-1', 'vhs-shake', 'vhs-level-1', 'vhs-level-2', 'vhs-level-3');
       document.body.classList.add('vhs-clean');
       restoreImages();
       clearFlashes();
@@ -1009,9 +1091,8 @@
         return;
       }
 
-      document.body.classList.add('vhs-on');
       var stored = parseInt(safeSessionGet(VHS_CORRUPTION_KEY), 10);
-      self.corruption = isNaN(stored) ? 34 : Math.max(0, Math.min(100, stored));
+      self.corruption = isNaN(stored) ? 0 : Math.max(0, Math.min(100, stored));
       var path = window.location.pathname;
       if (/cctv\.html$/.test(path)) self.corruption = Math.min(100, self.corruption + 6);
       if (/notice\.html$/.test(path) && new URLSearchParams(window.location.search).get('n') === '7') {
@@ -1019,16 +1100,23 @@
       }
       safeSessionSet(VHS_CORRUPTION_KEY, String(self.corruption));
       self.level = levelOf(self.corruption);
-      document.body.classList.add('vhs-level-' + self.level);
-      buildShell();
+
       buildAudio();
       injectSearch();
       injectCreepyNotice();
       startAudioUnlock();
-      restartEffects();
-      applyAudioLevel();
       startCorruptionClock();
       startBottomWatch();
+      startClickCounter();
+
+      if (self.level >= 2) {
+        activateStage2();
+        restartEffects();
+        applyAudioLevel();
+      } else {
+        document.body.classList.add('vhs-stage-1');
+        document.body.classList.add('vhs-level-1');
+      }
       if (self.corruption >= 100) setTimeout(triggerEnding, 400);
     }
 
@@ -1038,11 +1126,25 @@
     self.showSearchStatus = showSearchStatus;
     self.triggerClean = triggerClean;
     self.isClean = function () { return self.clean; };
-    self.audio = { once: playOnce };
+    self.audio = {
+      once: function (name, volume) {
+        if (self.clean || self.ended || self.level < 2) return;
+        playOnce(name, volume);
+      }
+    };
     return self;
   }
 
   function initVHS() {
+    if (safeSessionGet(VHS_INIT_KEY) !== '1') {
+      safeSessionSet(VHS_INIT_KEY, '1');
+      safeSessionSet(VHS_CORRUPTION_KEY, '0');
+      safeSessionRemove(VHS_CLEAN_KEY);
+      safeSessionRemove(HOME_CLOCK_KEY);
+      safeSessionRemove(ONLINE_GLITCH_KEY);
+      onlineGlitch = false;
+      footerClockOverride = null;
+    }
     var clean = safeSessionGet(VHS_CLEAN_KEY) === '1';
     vhs = createVHS(clean);
     vhs.start();
@@ -1285,6 +1387,7 @@
         '<tr><th>实缴金额</th><td class="money">￥0.00</td><th>缴费人</th><td>本人</td></tr>' +
         '<tr><th>房屋状态</th><td>设备间 B-04（2019-04 起）</td><th>档案状态</th><td>已封存（2021-04）</td></tr>' +
         '</table>';
+      wrapTables();
       sync.hidden = false;
       sync.textContent = '本次查询记录已同步至 2019-04-04 值班日志';
       if (autoNote) {
@@ -1307,6 +1410,7 @@
         '<tr><th>公共能耗费</th><td class="money">￥6.00</td><th>应缴合计</th><td class="money">￥66.00</td></tr>' +
         '<tr><th>状态</th><td colspan="3">未缴</td></tr>' +
         '</table>';
+      wrapTables();
       sync.hidden = false;
       sync.textContent = '本次查询记录已同步至物业收费系统。';
       if (autoNote) autoNote.hidden = true;
@@ -1757,6 +1861,7 @@
     initCctv();
     initArchive();
     initKefu();
+    wrapTables();
 
     var hashId = window.location.hash.slice(1);
     if (hashId) {

@@ -17,3 +17,14 @@ Pixabay Content License：可免费用于商业与非商业项目，**无需署�
 | `phone-busy.mp3` | Telephone - Dial and call - Busy signal | ShidenBeatsMusic | https://pixabay.com/sound-effects/technology-telephone-dial-and-call-busy-signal-21152/ |
 
 下载日期：2026-11-28。
+
+## 音乐（2026-11-28 补）
+
+一阶段「一切正常」用的轻快背景音乐，同样来自 Pixabay 音乐区（Pixabay Content License，无需署名）。
+
+| 站内文件 | 原名称 | 作者 | 原始页面 |
+|---|---|---|---|
+| `bgm-bright.mp3` | Happy Ukulele | AtlasAudio | https://pixabay.com/music/happy-childrens-tunes-happy-ukulele-617574/ |
+| `bgm-bright-alt.mp3` | Children Ukulele Upbeat Positive Pop Rock | ikoliks | https://pixabay.com/music/upbeat-children-ukulele-upbeat-positive-pop-rock-622115/ |
+
+`bgm-bright.mp3` 是首选（1:04，循环接），`bgm-bright-alt.mp3` 备用（1:46）。

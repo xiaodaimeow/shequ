@@ -4,6 +4,71 @@
 
 本文件是交付说明，不在网站导航中链接，也不属于网站页面内容。
 
+## 第四版（当前版本）：一阶段正常，二阶段崩坏
+
+第四版把「一阶段」和「二阶段」分开了：0–33 是一个普通社区网站，34 起才上录像带外壳。
+
+### 1. 一阶段 0–33
+
+- **默认崩坏值 0**（`axl_corruption`）。首次打开不套任何录像带外壳：没有扫描线、噪点、色散、四角 `CAM/SP`、时间码、跳帧抖动。
+- 背景音乐：`assets/audio/bgm-bright.mp3`，`loop`，音量 0.22，**首次 `pointerdown`/`scroll`/`keydown` 后淡入**。一阶段没有 drone、heartbeat、tape-hiss，也没有 `elevator-ding` / `door-creak` / `phone-busy`。
+- 静态的错保留：页脚时钟慢 4 分钟、公告里的「如果您看到这一行……40 分钟」、4-401 那篇及首页头条、菜价 `元/人`、留言板空白头像、帮助中心乱码、监控 CAM-04B、缴费/档案 4-401 等。
+- 一阶段 `body` 是 `vhs-stage-1 vhs-level-1`；没有 `.vhs-shell`，没有 `vhs-on` 的滤镜/文字错位。
+- 第四版首次运行会用 `axl_v4_init` 清掉第三版遗留的 `axl_corruption` / `axl_clean_session` / 首页时钟 / 在线 +1 标记，确保从 0 开始；之后手动设的值不会被清。
+
+### 2. 到 34：外壳与声音切换
+
+- `add()` 把等级从 1 推到 2 时，`activateStage2()` 才 `buildShell()`，加 `vhs-on`、`vhs-level-2`，并派发 `axl:level2`。
+- 音频：`bgm-bright` 600ms 淡出停止；`drone-deep.mp3` 0.12 起，`tape-hiss` 0.06 起；不再播 BGM。
+- 视觉：扫描线、噪点、色散、四角叠字、8–15 秒一次的抖动、3px tear 一起出现。
+- 二阶段的二级/三级细节沿用第三版；三级仍是 `vhs-*` 主图、心跳、2–5 秒抖动。
+
+### 3. logo 与 favicon
+
+- 8 个标准页的红色「安新里」方块已换成 `assets/logo-house.png`，56×56、圆角 6px；旁边的「安新里社区智慧便民服务平台」文字没有动。600px 以下 logo 缩到 48px。
+- `index.html`、`notice.html`、`pay.html`、`cctv.html`、`board.html`、`archive.html`、`kefu.html`、`help.html` 的 `<head>` 都加了 `<link rel="icon" href="assets/logo-house-64.png">`；`old2016.html` 和 `archive/2019.html` 用相对路径 `../assets/logo-house-64.png` 也加了 favicon。
+
+### 4. 乱码和眼睛跟着崩坏值算
+
+- 眼睛间隔：`9000 - (corruption - 34) * 90`，钳在 900–9000ms。34 时 9 秒，90 时 3.96 秒，100 时 3.06 秒。
+- 同时眼睛数：二级 1 只；67 以上 `1 + floor((corruption - 67) / 12)`，最多 3 只。
+- 眼睛尺寸：`40 + (corruption - 34) * 2.2`，上限 180px。
+- 正文乱码比例：`min(12%, 2% + (corruption - 34) / 10 * 1.5%)`；34 时 2%，90 时 10.4%。
+- 三级抖动幅度：`2 + (corruption - 34) / 66 * 4`，即 2–6px。
+- 结局眼睛数量：`ceil(width * height / 9000)`，钳 24–80；尺寸按视口宽度 clamp；中心眼也按宽度缩放。
+
+### 5. 点击加速崩坏
+
+- `document` 的 `click` 捕获阶段 +1；`lastClick` 300ms 防抖。输入框、按钮、链接、卡片都算，但 300ms 内连点只算一次。
+- 到 100 仍由 `add()` 触发 `triggerEnding()`。
+
+### 6. 响应式
+
+- `900px`：导航改为横向滚动一行；`home-top` / `home-middle` / 缴费 / 监控 / 公告 / 留言板 / 帮助 / 客服全部单列；快捷服务与档案统计 2 列；首页横幅 400px。
+- `600px`：全部单列；首页横幅 260px、公告面板自适应；导航更紧凑；字号整体降一档；四角叠字 10px 贴边；表格由 `wrapTables()` 包进 `.table-scroll`，可横向滑动；小安浮窗 `bottom:64px`，监控页 `bottom:150px`；结局文字/时间码缩小。
+- `html, body { overflow-x: hidden; }`；`.wrap` 改为 `calc(100% - 32px)` + `max-width:1180px`；`gate` / `legacy-wrap` / `log-wrap` 也改为 `calc` + `max-width`；390/375px 下页面本身不再横向滚动，表格只在自身容器内滚动。
+- 桌面 1440px：`scrollWidth = 1440`，无横向滚动条。
+
+### 7. 第四版改动的文件
+
+- `main.js`：一阶段/二阶段启动、`activateStage2()`、BGM/drone 切换、眼睛/乱码/抖动公式、点击 +1、结局眼睛数量与尺寸、`wrapTables()`、v2 首页时钟/标题闪动/小安提问的二阶段门控。
+- `style.css`：一阶段无外壳、logo 尺寸、900/600 响应式、表格横向滚动、浮窗位置、移动端字号/四角/结局文字。
+- `index.html`、`notice.html`、`pay.html`、`cctv.html`、`board.html`、`archive.html`、`kefu.html`、`help.html`：logo 与 favicon。
+- `old2016.html`、`archive/2019.html`：仅 favicon。
+- `README.md`：本说明。
+- 未改 `assets/bgm-bright.mp3`、`assets/logo-house*.png` 等新素材内容；未改 4-401 数字表。
+- `BRIEF-anxinli.md` / `BRIEF-v2.md` / `BRIEF-v3.md` / `BRIEF-v4.md` 未动。
+
+### 8. 第四版验收
+
+1. 新标签页打开 `index.html`：无扫描线/噪点/四角/抖动；点一下页面或滚动，BGM 淡入。
+2. 控制台 `sessionStorage.setItem('axl_corruption','34'); location.reload();`：外壳出现；BGM 不再播放；点一下页面后 drone-deep 起（浏览器音频需交互解锁）。
+3. 分别设 34 / 90 刷新，观察眼睛出现间隔（9s / 3.96s）、数量（1 / 2）、尺寸（40 / 163px）和乱码比例（2% / 10.4%）。
+4. 间隔 >300ms 连点页面 10 下，`axl_corruption` +10；300ms 内连点只 +1。
+5. 浏览器拉到 375px：页面无横向滚动条，导航可横向滑，今日菜价/缴费明细/住户档案可在表格容器内横向滑。
+6. 1440px：页面无横向滚动条。
+7. 4-401 数字表逐字未变。
+
 ## 运行
 
 ```text
@@ -41,6 +106,7 @@ anxinli/
 │  ├─ audio/            *.mp3 + LICENSE.md（Pixabay 授权）
 │  ├─ vhs-*.jpg         12 张 vhs 素材
 │  ├─ yuri.png          彩蛋卡片图
+│  ├─ logo-house.png    红底小房子 logo（1024，另有 256/64）
 │  └─ noise-128.png     128×128 透明噪点纹理（v3 新增）
 ├─ style.css           全站样式
 ├─ main.js             时钟、计数器、各页交互
@@ -63,7 +129,9 @@ anxinli/
 | 在线客服 | `kefu.html` | 顶部 `day-lobby.jpg`；固定句式应答；第三类话题后只问「你今天回来吗」并停止回答 |
 | 帮助中心 | `help.html` | 「家里晚上有人敲门怎么办」答案含乱码 |
 
-## 第三版：录像带外壳与崩坏值
+## 第三版：录像带外壳与崩坏值（历史说明，第四版已调整）
+
+> 以下第三版数值已被第四版覆盖：默认崩坏值改为 0、一阶段不套外壳、BGM / `drone-deep` 切换、眼睛与乱码按崩坏值计算、点击 +1、900/600 响应式。这里保留为变更记录；4-401 数字表未动。
 
 第三版没有改页面结构，也没有改 4-401 的数字。所有氛围层、崩坏机制、结局和彩蛋都由 `style.css` + `main.js` 注入。
 
@@ -347,3 +415,5 @@ robots 里写的是目录形式 `/archive/2019/`，实际可访问的文件是 `
 第二版完成。
 
 第三版完成。
+
+第四版完成。
