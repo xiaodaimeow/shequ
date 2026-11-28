@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在线客服 | 安新里社区智慧便民服务平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="topbar-left">
+      <span>安新里社区居委会主办</span>
+      <span class="sep">|</span>
+      <span>恒佳物业管理有限公司 运维</span>
+    </div>
+    <div class="topbar-right">值班电话：010-6204 0404</div>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-seal"><b>安</b><i>新里</i></span>
+      <span class="brand-text">
+        <strong>安新里社区智慧便民服务平台</strong>
+        <em>ANXINLI COMMUNITY SERVICE PLATFORM</em>
+      </span>
+    </a>
+    <div class="masthead-side">
+      <span class="masthead-badge">智慧社区 · 便民服务</span>
+      <span class="masthead-date" data-today>2026年11月28日 星期六</span>
+    </div>
+  </div>
+</header>
+
+<nav class="mainnav" aria-label="主导航">
+  <div class="wrap">
+    <a href="index.html">首页</a>
+    <a href="notice.html">物业公告</a>
+    <a href="pay.html">便民缴费</a>
+    <a href="cctv.html">小区监控</a>
+    <a href="board.html">业主留言板</a>
+    <a href="archive.html">住户档案</a>
+    <a class="active" href="kefu.html" aria-current="page">在线客服</a>
+    <a href="help.html">帮助中心</a>
+  </div>
+</nav>
+
+<div class="statusbar">
+  <div class="wrap statusbar-inner">
+    <span class="status-item"><i class="dot dot-green"></i>系统运行正常</span>
+    <span class="status-item">当前在线 <b data-online>208</b> 人</span>
+    <span class="status-item">今日访问 <b data-visits>486</b> 次</span>
+    <span class="status-item status-right">今日值班：刘伟</span>
+  </div>
+</div>
+
+<main id="main" class="wrap page">
+  <div class="crumb"><a href="index.html">首页</a><span>&gt;</span><span>在线客服</span></div>
+  <div class="page-head">
+    <h1>在线客服</h1>
+    <p>智能客服小安，全天候为您服务。</p>
+  </div>
+
+  <figure class="kefu-banner">
+    <img src="assets/day-lobby.jpg" alt="恒佳物业服务中心前台">
+    <figcaption>恒佳物业服务中心 · 值班时间 08:00–20:00</figcaption>
+  </figure>
+
+  <div class="kefu-layout">
+    <section class="chat">
+      <div class="chat-head">
+        <div class="chat-avatar">安</div>
+        <div>
+          <div class="chat-title"><strong>小安</strong><span class="chat-online">在线</span></div>
+          <div class="chat-sub">智能客服 · 服务时间 00:00–24:00</div>
+        </div>
+        <div class="chat-record">服务记录 2019-04-04 23:58</div>
+      </div>
+
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <div class="typing" id="chat-typing"><span>小安 正在输入</span><i></i><i></i><i></i></div>
+
+      <div class="chat-quick" id="chat-quick">
+        <button type="button" data-q="物业费怎么交？">物业费怎么交？</button>
+        <button type="button" data-q="电梯坏了怎么办？">电梯坏了怎么办？</button>
+        <button type="button" data-q="怎么联系值班人员？">怎么联系值班人员？</button>
+        <button type="button" data-q="停水通知在哪看？">停水通知在哪看？</button>
+      </div>
+
+      <form class="chat-form" id="chat-form" autocomplete="off">
+        <input id="chat-input" type="text" placeholder="请输入您的问题…" aria-label="输入问题">
+        <button type="submit">发送</button>
+      </form>
+    </section>
+
+    <aside>
+      <div class="side-panel">
+        <div class="panel-head"><h2>服务范围</h2></div>
+        <ul class="board-rules">
+          <li>物业费、水电费查询</li>
+          <li>公共设施报修登记</li>
+          <li>停水、停电通知咨询</li>
+          <li>门禁、访客事项咨询</li>
+        </ul>
+      </div>
+      <div class="side-panel">
+        <div class="panel-head"><h2>温馨提示</h2></div>
+        <div class="kefu-side-card">
+          <p>本服务由智能客服提供。涉及入户维修、门禁办理等事项，请以值班人员现场处理为准。</p>
+          <p><strong>人工服务</strong>请拨打 24 小时值班电话。</p>
+          <div class="kefu-phone">010-6204 0404</div>
+        </div>
+      </div>
+      <div class="side-panel">
+        <div class="panel-head"><h2>服务时间</h2></div>
+        <div class="side-text">
+          <p>在线客服：00:00—24:00</p>
+          <p>物业前台：08:30—17:30</p>
+          <p>值班室：24 小时</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="sitefooter">
+  <div class="wrap footer-top">
+    <div class="footer-links">
+      <a href="help.html">帮助中心</a><span>|</span>
+      <a href="notice.html">物业公告</a><span>|</span>
+      <a href="pay.html">便民缴费</a><span>|</span>
+      <a href="kefu.html">在线客服</a>
+    </div>
+    <div class="footer-org">安新里社区居委会 · 恒佳物业管理有限公司</div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>© 2019-2026 安新里社区居委会 · 技术支持 恒佳物业管理有限公司</p>
+    <p>京ICP备19040404号-1 · 京公网安备 11010502040404号 · 网站标识码：110105000404</p>
+    <p class="footer-clock">本站时间：<span data-clock>—</span></p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

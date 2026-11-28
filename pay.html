@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>便民缴费 | 安新里社区智慧便民服务平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="topbar-left">
+      <span>安新里社区居委会主办</span>
+      <span class="sep">|</span>
+      <span>恒佳物业管理有限公司 运维</span>
+    </div>
+    <div class="topbar-right">值班电话：010-6204 0404</div>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-seal"><b>安</b><i>新里</i></span>
+      <span class="brand-text">
+        <strong>安新里社区智慧便民服务平台</strong>
+        <em>ANXINLI COMMUNITY SERVICE PLATFORM</em>
+      </span>
+    </a>
+    <div class="masthead-side">
+      <span class="masthead-badge">智慧社区 · 便民服务</span>
+      <span class="masthead-date" data-today>2026年11月28日 星期六</span>
+    </div>
+  </div>
+</header>
+
+<nav class="mainnav" aria-label="主导航">
+  <div class="wrap">
+    <a href="index.html">首页</a>
+    <a href="notice.html">物业公告</a>
+    <a class="active" href="pay.html" aria-current="page">便民缴费</a>
+    <a href="cctv.html">小区监控</a>
+    <a href="board.html">业主留言板</a>
+    <a href="archive.html">住户档案</a>
+    <a href="kefu.html">在线客服</a>
+    <a href="help.html">帮助中心</a>
+  </div>
+</nav>
+
+<div class="statusbar">
+  <div class="wrap statusbar-inner">
+    <span class="status-item"><i class="dot dot-green"></i>系统运行正常</span>
+    <span class="status-item">当前在线 <b data-online>208</b> 人</span>
+    <span class="status-item">今日访问 <b data-visits>486</b> 次</span>
+    <span class="status-item status-right">今日值班：刘伟</span>
+  </div>
+</div>
+
+<main id="main" class="wrap page">
+  <div class="crumb"><a href="index.html">首页</a><span>&gt;</span><span>便民缴费</span></div>
+  <div class="page-head">
+    <h1>便民缴费</h1>
+    <p>输入户号查询本期物业费、生活垃圾处理费及公共能耗费。</p>
+  </div>
+
+  <div class="pay-layout">
+    <section class="panel pay-main">
+      <div class="panel-head" style="margin: -26px -30px 22px; height: 46px;">
+        <h2>户号查询</h2>
+        <span class="panel-note">仅支持本社区住户</span>
+      </div>
+      <p class="pay-intro">请输入完整的户号进行查询。户号可在物业缴费通知单、门禁卡或物业服务前台查询。</p>
+      <form id="pay-form" class="query-form" autocomplete="off">
+        <input id="household-id" name="household" type="text" placeholder="请输入户号，如 2-3-502" aria-label="户号">
+        <button class="btn" type="submit">查询</button>
+      </form>
+      <p class="form-hint">户号格式为「楼号-单元-房号」，如 2-3-502。如忘记户号，可拨打物业服务前台 010-6204 0419。</p>
+
+      <div class="pay-empty" id="pay-empty"></div>
+
+      <div class="result-box" id="pay-result">
+        <div class="result-banner" id="result-banner"></div>
+        <p class="auto-note" id="auto-note" hidden></p>
+        <div class="result-body" id="result-body"></div>
+        <p class="sync-note" id="sync-note" hidden></p>
+      </div>
+    </section>
+
+    <aside>
+      <div class="side-panel">
+        <div class="panel-head"><h2>缴费标准</h2></div>
+        <table class="fee-table">
+          <tr><th>物业费</th><td>52.00 元/户·月</td></tr>
+          <tr><th>生活垃圾处理费</th><td>8.00 元/户·月</td></tr>
+          <tr><th>公共能耗费</th><td>6.00 元/户·月</td></tr>
+          <tr><th>缴费期限</th><td>次月 10 日前</td></tr>
+        </table>
+        <p class="table-note">以上费用按月计收。低保、残疾人家庭可携带相关材料到社区居委会申请减免。</p>
+      </div>
+      <div class="side-panel">
+        <div class="panel-head"><h2>缴费方式</h2></div>
+        <div class="side-text">
+          <p>1. 物业服务前台（2 号楼东侧一层）</p>
+          <p>2. 24 小时值班室代收</p>
+          <p>3. 本平台查询后到前台办理</p>
+          <p>咨询电话：010-6204 0419</p>
+        </div>
+      </div>
+      <div class="side-panel">
+        <div class="panel-head"><h2>温馨提示</h2></div>
+        <div class="side-text">
+          <p>本平台暂不支持在线支付，查询结果仅供参考。实际应缴金额以物业收费系统记录为准。</p>
+        </div>
+      </div>
+    </aside>
+
+    <section class="panel mt16" style="grid-column: 1;">
+      <div class="panel-head"><h2>查询说明</h2></div>
+      <div class="pay-notes">
+        <p>1. 户号为「楼号-单元-房号」，如 2-3-502；输入时请使用半角数字与连字符。</p>
+        <p>2. 普通住户查询结果显示本期物业费、生活垃圾处理费、公共能耗费；历史欠费情况请到物业前台核对。</p>
+        <p>3. 如对金额有异议，请携带缴费通知单到物业前台核对。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="sitefooter">
+  <div class="wrap footer-top">
+    <div class="footer-links">
+      <a href="help.html">帮助中心</a><span>|</span>
+      <a href="notice.html">物业公告</a><span>|</span>
+      <a href="pay.html">便民缴费</a><span>|</span>
+      <a href="kefu.html">在线客服</a>
+    </div>
+    <div class="footer-org">安新里社区居委会 · 恒佳物业管理有限公司</div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>© 2019-2026 安新里社区居委会 · 技术支持 恒佳物业管理有限公司</p>
+    <p>京ICP备19040404号-1 · 京公网安备 11010502040404号 · 网站标识码：110105000404</p>
+    <p class="footer-clock">本站时间：<span data-clock>—</span></p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
