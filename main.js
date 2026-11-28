@@ -202,7 +202,7 @@
         footerClockOverride = null;
         updateClocks();
       }, 1500);
-    }, 20000);
+    }, 14000);
   }
 
   function initXiaoanWidget() {
@@ -253,12 +253,12 @@
         status.textContent = '离线';
       }
       index++;
-      if (index < lines.length) setTimeout(ask, 25000);
+      if (index < lines.length) setTimeout(ask, 17500);
     }
 
     function startAsking() {
       if (vhs && (vhs.isClean() || vhs.level < 2)) return;
-      setTimeout(ask, 20000);
+      setTimeout(ask, 14000);
     }
 
     if (vhs && vhs.level >= 2) startAsking();
@@ -1001,7 +1001,7 @@
     }
 
     function startCorruptionClock() {
-      corruptionTimer = setInterval(function () { add(4); }, 10000);
+      corruptionTimer = setInterval(function () { add(4); }, 7000);
     }
 
     function startClickCounter() {
@@ -1097,9 +1097,9 @@
         setTimeout(function () {
           var eyes = overlay.querySelector('.vhs-ending-eyes');
           if (eyes) eyes.classList.add('is-fading');
-        }, 6160);
-        setTimeout(function () { overlay.classList.add('is-end'); }, 7260);
-      }, 600);
+        }, 4312);
+        setTimeout(function () { overlay.classList.add('is-end'); }, 5082);
+      }, 420);
 
       var back = overlay.querySelector('.vhs-ending-back');
       back.addEventListener('click', function (e) {
@@ -1200,7 +1200,7 @@
         document.body.classList.add('vhs-level-1');
       }
       if (audioUnlocked) applyAudioLevel();
-      if (self.corruption >= 100) setTimeout(triggerEnding, 400);
+      if (self.corruption >= 100) setTimeout(triggerEnding, 280);
     }
 
     self.start = start;
