@@ -16,7 +16,10 @@
   var VHS_CORRUPTION_KEY = 'axl_corruption';
   var VHS_CLEAN_KEY = 'axl_clean_session';
   var VHS_INIT_KEY = 'axl_v4_init';
+  var AUDIO_UNLOCK_KEY = 'axl_audio_unlocked';
+  var BGM_T_KEY = 'axl_bgm_t';
   var vhs = null;
+  var gateOpen = false;
 
   function pad(n) {
     return n < 10 ? '0' + n : String(n);
@@ -275,6 +278,46 @@
     }, 1400);
   }
 
+  /* ---------------- 进站声明 ---------------- */
+
+  function initGate() {
+    if (safeSessionGet('axl_gate') === '1') return;
+    gateOpen = true;
+    document.body.classList.add('vhs-gated');
+
+    var gate = document.createElement('div');
+    gate.className = 'vhs-gate';
+    gate.setAttribute('role', 'dialog');
+    gate.setAttribute('aria-modal', 'true');
+    gate.setAttribute('aria-label', '免责声明');
+    gate.innerHTML = '<div class="vhs-gate-panel">' +
+      '<h2>免责声明</h2>' +
+      '<p>本网站为虚构创作作品，其中的社区、物业公司、机构、人物、事件、电话、注册号均为虚构，与任何现实存在的单位或个人无关。</p>' +
+      '<p>站内含闪烁画面、突然的音效与惊悚内容，可能引起不适。心脏病、高血压、光敏性癫痫及对闪烁画面敏感者请勿继续浏览。</p>' +
+      '<p>建议先把音量调低，并避免在深夜独自观看。</p>' +
+      '<p>点击任意处表示你已知晓并继续。</p>' +
+      '<div class="vhs-gate-start">点击任意处开始</div>' +
+      '</div>';
+    document.body.appendChild(gate);
+
+    function dismiss() {
+      if (!gateOpen) return;
+      gateOpen = false;
+      safeSessionSet('axl_gate', '1');
+      document.body.classList.remove('vhs-gated');
+      gate.classList.add('is-out');
+      if (vhs && vhs.unlock) vhs.unlock();
+      setTimeout(function () {
+        if (gate.parentNode) gate.parentNode.removeChild(gate);
+      }, 420);
+    }
+
+    gate.addEventListener('click', dismiss);
+    window.addEventListener('keydown', function (e) {
+      if (e.key) dismiss();
+    }, { once: true });
+  }
+
   /* ---------------- 录像带外壳 / 崩坏值 ---------------- */
 
   function createVHS(cleanMode) {
@@ -298,7 +341,8 @@
     var stage2Started = false;
     var bottomDone = false;
     var lastClick = 0;
-    var audioUnlocked = false;
+    var audioUnlocked = safeSessionGet(AUDIO_UNLOCK_KEY) === '1';
+    var bgmStart = parseFloat(safeSessionGet(BGM_T_KEY)) || 0;
     var pendingAudio = [];
     var fades = {};
     var audioEls = {};
@@ -317,8 +361,8 @@
     var AUDIO_DEFS = {
       'bgm-bright': { file: 'bgm-bright.mp3', loop: true, volume: .22 },
       'tape-hiss': { file: 'tape-hiss.mp3', loop: true, volume: .06 },
-      'drone-texture': { file: 'drone-texture.mp3', loop: true, volume: .10 },
-      'drone-deep': { file: 'drone-deep.mp3', loop: true, volume: .12 },
+      'drone-texture': { file: 'drone-texture.mp3', loop: true, volume: .24 },
+      'drone-deep': { file: 'drone-deep.mp3', loop: true, volume: .32 },
       'heartbeat-slow': { file: 'heartbeat-slow.mp3', loop: true, volume: .15 },
       'elevator-ding': { file: 'elevator-ding.mp3', loop: false, volume: .35 },
       'door-creak-night': { file: 'door-creak-night.mp3', loop: false, volume: .30 },
@@ -431,6 +475,25 @@
         a.volume = 0;
         audioEls[name] = a;
       });
+      var bgm = audioEls['bgm-bright'];
+      if (bgm) {
+        bgm.addEventListener('loadedmetadata', function () {
+          if (bgmStart > 0) {
+            try {
+              bgm.currentTime = Math.min(bgmStart, bgm.duration || bgmStart);
+            } catch (e) { /* ignore */ }
+          }
+        }, { once: true });
+      }
+      window.addEventListener('pagehide', saveBgmPosition);
+      window.addEventListener('beforeunload', saveBgmPosition);
+    }
+
+    function saveBgmPosition() {
+      var a = audioEls['bgm-bright'];
+      if (a && !a.paused) {
+        safeSessionSet(BGM_T_KEY, String(a.currentTime));
+      }
     }
 
     function fadeTo(name, target, ms) {
@@ -456,12 +519,13 @@
 
     function playLoop(name, target) {
       var a = audioEls[name];
-      if (!a || !audioUnlocked || self.clean || self.ended) return;
+      if (!a || !audioUnlocked || self.ended) return;
+      if (self.clean && name !== 'bgm-bright') return;
       a.loop = true;
       if (a.paused) {
         a.volume = 0;
         var p = a.play();
-        if (p && p.catch) p.catch(function () {});
+        if (p && p.catch) p.catch(function () { audioUnlocked = false; });
       }
       fadeTo(name, target, 600);
     }
@@ -496,7 +560,16 @@
     }
 
     function applyAudioLevel() {
-      if (!audioUnlocked || self.clean || self.ended) return;
+      if (self.ended) return;
+      if (self.clean) {
+        stopLoop('tape-hiss', 300);
+        stopLoop('drone-texture', 300);
+        stopLoop('drone-deep', 300);
+        stopLoop('heartbeat-slow', 300);
+        if (audioUnlocked) playLoop('bgm-bright', .22);
+        return;
+      }
+      if (!audioUnlocked) return;
       if (self.level < 2) {
         playLoop('bgm-bright', .22);
         stopLoop('tape-hiss', 400);
@@ -507,8 +580,8 @@
       }
       stopLoop('bgm-bright', 600);
       playLoop('tape-hiss', .06);
-      playLoop('drone-deep', .12);
-      stopLoop('drone-texture', 400);
+      playLoop('drone-texture', .24);
+      playLoop('drone-deep', .32);
       if (self.level >= 3) playLoop('heartbeat-slow', .15);
       else stopLoop('heartbeat-slow', 400);
     }
@@ -535,9 +608,14 @@
     }
 
     function unlockAudio() {
-      if (audioUnlocked || self.clean || self.ended) return;
+      if (audioUnlocked || self.ended) return;
       audioUnlocked = true;
-      playLoop('tape-hiss', .06);
+      safeSessionSet(AUDIO_UNLOCK_KEY, '1');
+      if (self.clean) {
+        applyAudioLevel();
+        pendingAudio = [];
+        return;
+      }
       applyAudioLevel();
       pendingAudio.forEach(function (p) { playOnce(p.name, p.volume); });
       pendingAudio = [];
@@ -568,7 +646,7 @@
         .replace(/[\uFF0D\u2013\u2014\u2015]/g, '-')
         .replace(/[\s\u3000]/g, '')
         .toLowerCase();
-      if (s === '4401' || s === '4-401' || s === '4-4-1' || s === '2-4-401') return true;
+      if (s === '401' || s === '4401' || s === '4-401' || s === '4-4-1' || s === '2-4-401') return true;
       var digits = s.replace(/\D/g, '');
       return digits === '4401' || digits === '441';
     }
@@ -853,7 +931,7 @@
 
     function applyLevel3Images() {
       if (self.level < 3) return;
-      var imgs = document.querySelectorAll('.home-banner img, .kefu-banner img, .article-photo img');
+      var imgs = document.querySelectorAll('.home-banner img, .article-photo img');
       each(imgs, function (img) {
         if (!img.getAttribute('data-vhs-original')) {
           img.setAttribute('data-vhs-original', img.getAttribute('src'));
@@ -928,7 +1006,7 @@
 
     function startClickCounter() {
       document.addEventListener('click', function () {
-        if (self.clean || self.ended) return;
+        if (gateOpen || self.clean || self.ended) return;
         var now = Date.now();
         if (now - lastClick < 300) return;
         lastClick = now;
@@ -1059,6 +1137,8 @@
       safeSessionSet(VHS_CORRUPTION_KEY, '0');
       clearEffects();
       stopAllAudio(false);
+      pendingAudio = [];
+      if (audioUnlocked) playLoop('bgm-bright', .22);
       if (corruptionTimer) {
         clearInterval(corruptionTimer);
         corruptionTimer = null;
@@ -1087,7 +1167,10 @@
     function start() {
       if (self.clean) {
         document.body.classList.add('vhs-clean');
+        buildAudio();
         injectSearch();
+        startAudioUnlock();
+        if (audioUnlocked) applyAudioLevel();
         return;
       }
 
@@ -1112,11 +1195,11 @@
       if (self.level >= 2) {
         activateStage2();
         restartEffects();
-        applyAudioLevel();
       } else {
         document.body.classList.add('vhs-stage-1');
         document.body.classList.add('vhs-level-1');
       }
+      if (audioUnlocked) applyAudioLevel();
       if (self.corruption >= 100) setTimeout(triggerEnding, 400);
     }
 
@@ -1126,6 +1209,7 @@
     self.showSearchStatus = showSearchStatus;
     self.triggerClean = triggerClean;
     self.isClean = function () { return self.clean; };
+    self.unlock = unlockAudio;
     self.audio = {
       once: function (name, volume) {
         if (self.clean || self.ended || self.level < 2) return;
@@ -1148,19 +1232,51 @@
     var clean = safeSessionGet(VHS_CLEAN_KEY) === '1';
     vhs = createVHS(clean);
     vhs.start();
+
+    var lastEggAt = 0;
+    function fieldOf(form) {
+      return form.querySelector('input[type=text], input:not([type]), textarea');
+    }
+    function tryEgg(raw) {
+      if (!vhs.acceptCode(raw)) return false;
+      var now = Date.now();
+      if (now - lastEggAt < 400) return true;
+      lastEggAt = now;
+      vhs.triggerClean();
+      return true;
+    }
+
     document.addEventListener('submit', function (e) {
-      var form = e.target && e.target.closest ? e.target.closest('.vhs-search') : null;
-      if (!form) return;
-      e.preventDefault();
-      var input = form.querySelector('input');
-      var raw = input ? input.value : '';
-      if (vhs.acceptCode(raw)) {
-        vhs.triggerClean();
+      if (gateOpen) return;
+      var form = e.target;
+      if (!form || form.tagName !== 'FORM') return;
+      if (form.id === 'pay-form') return;
+      var field = fieldOf(form);
+      if (!field) return;
+      if (tryEgg(field.value)) {
+        e.preventDefault();
+        e.stopPropagation();
         return;
       }
-      vhs.showSearchStatus('未找到相关结果。');
-      if (input) input.value = '';
-    });
+      if (form.classList.contains('vhs-search')) {
+        e.preventDefault();
+        vhs.showSearchStatus('未找到相关结果。');
+        field.value = '';
+      }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (gateOpen) return;
+      if (e.key !== 'Enter' && e.keyCode !== 13) return;
+      var t = e.target;
+      if (!t || !t.matches) return;
+      if (!t.matches('input[type=text], input:not([type]), textarea')) return;
+      if (t.closest && t.closest('#pay-form')) return;
+      if (tryEgg(t.value)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   }
 
   /* ---------------- 物业公告 ---------------- */
@@ -1424,6 +1540,13 @@
 
       if (!key) {
         showEmpty('请输入户号后再查询。');
+        return;
+      }
+      if (vhs && vhs.acceptCode(raw)) {
+        renderSpecial();
+        setTimeout(function () {
+          if (vhs) vhs.triggerClean();
+        }, 600);
         return;
       }
       if (key === '2-4-401' || key === '4-401') {
@@ -1847,6 +1970,7 @@
   /* ---------------- 启动 ---------------- */
 
   ready(function () {
+    initGate();
     initVHS();
 
     updateClocks();

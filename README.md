@@ -4,7 +4,24 @@
 
 本文件是交付说明，不在网站导航中链接，也不属于网站页面内容。
 
-## 第四版（当前版本）：一阶段正常，二阶段崩坏
+## 第五版（当前版本）：彩蛋放宽、声音贯穿、开场声明
+
+第五版在第四版基础上改：
+
+- **彩蛋码**：`acceptCode()` 增加 `401`，保留 `4401` / `4-401` / `4-4-1` / `2-4-401`；全角数字、全角连字符、空格照旧归一化。
+- **任何输入框**：`document` 捕获阶段挂 `submit` + `keydown`（Enter）代理，读取任意 `input[type=text]`、`input:not([type])`、`textarea`。命中就 `preventDefault()` + `triggerClean()`；`.vhs-search` 的普通提交仍走“未找到”提示，其他表单不干预。
+- **缴费页优先剧情**：`#pay-form` 跳过全局代理；自己的 submit 命中彩蛋时先 `renderSpecial()` 出「欠费 30 年 · 已减免」表，600ms 后 `triggerClean()`。顺序冲突时以彩蛋为准（表可以不出），当前实现是表先出、卡片后盖。
+- **解除后 BGM 回来**：`triggerClean()` 停止 drone/heartbeat/tape，保留欢快 BGM；`bgm-bright` 以 .22 重新淡入。`self.clean` 不再拦住 `bgm-bright` 的 `playLoop/applyAudioLevel/unlockAudio`。
+- **BGM 贯穿换页**：`sessionStorage.axl_audio_unlocked=1` 记住已解锁；`sessionStorage.axl_bgm_t` 在 `pagehide` / `beforeunload` 写入 BGM 当前秒数；新页面读出后 seek 到该位置并尝试 `play()`。若被浏览器自动播放策略拒绝，退回首次交互解锁，位置保留。二阶段读到崩坏值 ≥34 时直接走 drone，不回落到一阶段 BGM。
+- **二阶段音量**：`drone-deep` .12 → **.32**；`drone-texture` .10 → **.24**；`tape-hiss` 保持 .06；二阶段同时铺 texture 和 deep，BGM 600ms 淡出停掉，三级再加 heartbeat .15。
+- **客服页照片**：`body.vhs-stage-1 .kefu-banner { display:none; }`，一阶段整块 figure（含边框、说明）隐藏；二阶段显示；图片始终 `assets/day-lobby.jpg`，`applyLevel3Images()` 已移除 `.kefu-banner img`，三级换图不碰它。
+- **进站声明**：新增 `.vhs-gate` 全屏遮罩，深色 `#14100f`，文案按第五版任务书原文；首次进入（`sessionStorage.axl_gate` 不存在）出现，点击任意处或任意键 → 淡出、`vhs.unlock()`、`axl_gate=1`；同标签页翻页不再弹，新标签页会再弹。遮罩期间 `gateOpen=true`，点击不计崩坏值，submit/keydown 彩蛋代理暂停，遮罩移除后再响应输入。z-index 10002，在结局/卡片之上。
+
+**第五版改动文件**：`main.js`、`style.css`、`README.md`、新增 `BRIEF-v5-验收.md`。没有改 HTML 结构，没有换素材，`BRIEF-v5.md` 原文未动，4-401 数字表逐字未变（SHA-256 `a56839da26fbae13b9409e0b8542703e0e6ed5714582ddc50191301900040ce5`）。
+
+第五版逐项验收结果见 [BRIEF-v5-验收.md](BRIEF-v5-验收.md)。
+
+## 第四版（基础说明，第五版已覆盖彩蛋/音频/开场/客服图部分）
 
 第四版把「一阶段」和「二阶段」分开了：0–33 是一个普通社区网站，34 起才上录像带外壳。
 
@@ -417,3 +434,5 @@ robots 里写的是目录形式 `/archive/2019/`，实际可访问的文件是 `
 第三版完成。
 
 第四版完成。
+
+第五版完成。
